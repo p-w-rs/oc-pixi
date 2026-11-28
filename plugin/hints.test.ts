@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { detect, hintText } from "./hints.js"
+import { commands, detect, hintText } from "./hints.js"
 
 const kinds = (command: string) => detect(command).map(hint => hint.kind)
 
@@ -26,6 +26,20 @@ test("leaves Pixi and unrelated commands alone", () => {
     assert.deepEqual(kinds(command), command.startsWith("echo") ? kinds(command) : [], command)
   }
   assert.deepEqual(kinds("pixi run pip install requests"), ["pip-in-pixi"])
+})
+
+test("quoted text, escapes, comments and here-documents are not commands; substitutions are", () => {
+  for (const command of [
+    "grep -E '(a|python)' app.log", "grep -E 'pip|python' notes.md", 'rg "uv run|pip install" docs/', "grep a\\|python notes.md",
+    'echo "a; python b"', 'git commit -m "fix: pip install; python setup"', "ls # | python",
+    "cat > setup.sh <<'EOF'\npip install -r requirements.txt\nEOF\nchmod +x setup.sh",
+  ]) assert.deepEqual(kinds(command), [], command)
+  assert.deepEqual(kinds('echo "$(python --version)"'), ["python-c"])
+  assert.deepEqual(kinds("echo `pip3 list`"), ["pip-list"])
+  assert.deepEqual(kinds("python - <<'EOF'\nimport json\nEOF"), ["python"], "the python line runs; the here-document is its input")
+  assert.deepEqual(kinds("sudo -u ci env FOO=1 nice -n 5 pip install x"), ["pip"])
+  assert.deepEqual(kinds("make 2>&1 | tee log && python3 -m venv .venv"), ["venv"])
+  assert.deepEqual(commands(`a 'b; c' | d "e $(f g)" && h`), [["a", "b; c"], ["f", "g"], ["d", "e $(…)"], ["h"]])
 })
 
 test("hint text says the command ran and is empty without hints", () => {

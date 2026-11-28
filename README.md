@@ -14,12 +14,12 @@ turned off in **Settings → Pixi**. macOS and Linux; the current OpenCode (2.4.
 ## Install
 
 ```sh
-git clone https://github.com/p-w-rs/oc-pixi.git && cd oc-pixi
+pixi exec git clone https://github.com/p-w-rs/oc-pixi.git && cd oc-pixi   # git from conda-forge
 pixi run --locked install          # runs the tests, then installs a verified snapshot into your OpenCode config
 ```
 
 Or install every plugin at once with [oc-plugins](https://github.com/p-w-rs/oc-plugins). `install-status`,
-`rollback` and `uninstall` work as in the other oc-* plugins. Updating: `git pull && pixi run --locked install`.
+`rollback` and `uninstall` work as in the other oc-* plugins. Updating: `pixi exec git pull && pixi run --locked install`. OpenCode picks up the change by itself (or use `/reload`).
 
 ## Development
 
