@@ -135,7 +135,7 @@ export function createPlugin(): Plugin.Plugin {
         }))
 
         registrations.push(await ctx.tool.hook("execute.after", async input => {
-          if (!settings.current().hints || input.status !== "completed" || !/^(shell|bash)$/.test(input.tool)) return
+          if (!settings.current().hints || input.status !== "completed" || input.tool !== "shell") return
           const command = record(input.input) && typeof input.input.command === "string" ? input.input.command : ""
           const hints = detect(command)
           if (!hints.length) return
