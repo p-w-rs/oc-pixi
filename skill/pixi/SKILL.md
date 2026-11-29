@@ -193,13 +193,15 @@ Inside `pixi run`, `$CONDA_PREFIX` is the environment, and CMake/pkg-config find
 ### PyTorch / CUDA
 
 CUDA availability is declared **on the platform** (`[system-requirements]` is deprecated since the rich-platform
-syntax; still parsed, but don't write it). Without it Pixi solves the CPU-only builds.
+syntax; still parsed, but don't write it). Without it Pixi solves the CPU-only builds. Declare the driver's CUDA major
+**and the oldest GPU's compute capability** (`arch`; see the first bullet below):
 
 ```toml
 [workspace]
 channels = ["conda-forge"]
 platforms = [
-  { name = "linux-64-cuda", platform = "linux-64", cuda = "12" },   # listed first: picked when a driver is present
+  # listed first: picked when a driver and a GPU with compute capability >= arch are present
+  { name = "linux-64-cuda", platform = "linux-64", cuda = { driver = "13", arch = "7.5" } },
   { name = "linux-64-cpu", platform = "linux-64" },
   "osx-arm64",
 ]
@@ -217,23 +219,40 @@ pytorch-cpu = "*"
 pytorch = "*"                              # MPS
 ```
 
-- `cuda = "12"` must not exceed what the driver supports (`nvidia-smi`). Pin `cuda-version = "12.9.*"` only if
-  you must: an older pin silently selects much older PyTorch builds (check `pixi list pytorch` after locking;
-  Nov 2026, driver 13.0: unpinned → 2.14.1 `cuda134`, `cuda-version = "13.0.*"` → 2.13.0 `cuda130`). Builds for a
-  newer CUDA minor than the driver run, but PTX-JIT code may fail ("unsupported toolchain"). Blackwell sm_120 is included.
+- **Always give a CUDA platform an `arch`.** conda-forge's cuDNN builds since late Sep 2026 (`libcudnn` 9.26+, pulled
+  in by `pytorch-gpu`) depend on the `cuda-arch` metapackage. With `cuda = "13"` alone the solver can only lock its
+  "no GPU" fallback build (`cuda-arch-7.5-cuda13_…_3`, which constrains `__cuda_arch <0.0a0`). Pixi 0.85 detects the
+  GPU's `__cuda_arch` and then refuses that platform: with only CUDA platforms `pixi install --locked` fails
+  (`unsupported-platform … unmet locked requirements: __cuda_arch <0.0a0`); with a CPU platform listed as well it
+  **silently installs the CPU platform** (CPU PyTorch on a GPU machine). Pixi 0.84 ignores the constraint (both
+  verified, Nov 2026). `arch` = the oldest GPU you support, at least `7.5` (cuDNN's minimum; `arch = "5.0"` silently
+  locks PyTorch 2.14.1 with an older cuDNN built before `cuda-arch`); the lock then requires a GPU with at least that
+  compute capability (Jetson Orin 8.7, H100 9.0, B200 10.0, RTX 50 / RTX PRO Blackwell 12.0). Check with `pixi info`
+  ("Resolved platform: linux-64 (cuda = …)") or `pixi list cuda-arch` (a `cuda13_…_3` build is the fallback). A lock
+  you cannot change: `CONDA_OVERRIDE_CUDA_ARCH= pixi install --locked` (an empty override disables the detection).
+- `driver` (or `cuda = "13"`) must not exceed what the driver supports (`nvidia-smi`). Pin `cuda-version = "13.0.*"`
+  only if you must: an older pin silently selects much older PyTorch builds (check `pixi list pytorch` after locking;
+  29 Nov 2026: unpinned → 2.15.0 `cuda134`, `cuda-version = "13.0.*"` → 2.13.0 `cuda130`, `driver = "12"` → 2.15.0
+  `cuda129`). Builds for a newer CUDA minor than the driver run, but PTX-JIT code may fail ("unsupported toolchain").
+  Blackwell (sm_100, sm_120) is included.
 - `pixi add cuda-cudart-dev` writes the newest pin (`>=13.5.37,<14`), which conflicts with a feature that pins an
   older `cuda-version`; write `"*"` for CUDA packages and let `cuda-version` choose.
 - `torch.compile` on the GPU also needs `cuda-cudart-dev` (Triton builds a helper against `cuda.h`) and a C compiler
   (system `gcc` or `c-compiler`); without it compile fails with `cuda.h: No such file or directory`.
 - One environment, solved per platform; give both linux variants a name (a bare `linux-64` target would match
   the CUDA platform too). Try a variant: `pixi run --platform linux-64-cpu python -c "import torch"`.
-- CLI: `pixi workspace platform add linux-64-cuda=linux-64 --cuda 12` (a name is required with virtual packages);
-  `pixi workspace platform list` shows what this machine is detected as.
+- CLI: `pixi workspace platform add linux-64-cuda=linux-64 --cuda 13 --cuda-arch 7.5` (a name is required with
+  virtual packages; `pixi workspace platform edit linux-64-cuda --cuda-arch 7.5` fixes an existing one);
+  `pixi workspace platform list` shows what this machine is detected as. Pixi 0.85 warns that the table key
+  `platform` is now `subdir`; 0.84 rejects `subdir`, so keep `platform` while anyone uses an older Pixi.
 - Only a GPU environment, separate from the default: `[feature.gpu] platforms = ["linux-64-cuda"]` +
   `[environments] gpu = ["gpu"]`.
-- Solving/installing on a machine without a GPU (CI): `CONDA_OVERRIDE_CUDA=12.8 pixi install --locked`.
-- PyTorch wheels from download.pytorch.org instead: `torch = { version = "*", index = "https://download.pytorch.org/whl/cu128" }`
-  in `[pypi-dependencies]`, and then torch-dependent packages from PyPI too. Details: `pixi_docs page=python/pytorch.md`.
+- Installing on a machine without a GPU (CI): `CONDA_OVERRIDE_CUDA=13.0 CONDA_OVERRIDE_CUDA_ARCH=7.5 pixi install
+  --locked` installs the CUDA platform; both set to empty selects the CPU platform (both verified).
+- PyTorch wheels from download.pytorch.org instead:
+  `torch = { version = "*", index = "https://download.pytorch.org/whl/cu128" }` in `[pypi-dependencies]`, and then
+  torch-dependent packages from PyPI too (no conda cuDNN, so no `cuda-arch`). Details:
+  `pixi_docs page=python/pytorch.md`.
 
 ## Converting (only when asked)
 
