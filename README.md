@@ -11,6 +11,12 @@ turned off in **Settings → Pixi**. macOS and Linux; the current OpenCode (2.4.
 | **Hints when agents bypass Pixi** | When an agent runs `pip install`, `uv`, `python`, `conda`, `python -m venv`, `poetry` or `pixi run pip install`, the command runs as usual and the agent gets the Pixi equivalent with the result, at the moment it matters. |
 | **Pixi documentation** | `pixi_docs`: agents search and read the full official Pixi documentation (209 pages, Pixi 0.81), bundled and offline. |
 
+## In the terminal
+
+The OpenCode TUI has the same view: type `/pixi` (or pick it in the command palette,
+Ctrl-P). It shows the plugin's three switches and which Pixi it found. Secrets are typed into a masked field and go straight to the plugin,
+as in the desktop app; the agent only learns that they are set. The desktop app is unchanged.
+
 ## Install
 
 ```sh
