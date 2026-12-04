@@ -128,11 +128,16 @@ export function createPlugin(): Plugin.Plugin {
           skillReady = true
         } catch (error) { warn("skill not registered", error) }
 
-        registrations.push(await ctx.session.hook("context", async input => {
-          if (!settings.current().guide) return
-          input.system.push({ type: "text", text: GUIDE } as never)
-          try { const note = await projectFor(input.sessionID); if (note) input.system.push({ type: "text", text: note } as never) } catch {}
-        }))
+        // The same system text for the agent's requests and for keep-alive (OpenCode's warming), compaction and other
+        // generate requests: those reuse the provider's cache of the conversation only with the same system prompt.
+        const guide = async (input: { sessionID: string; system?: unknown[] }) => {
+          if (!settings.current().guide || !Array.isArray(input.system)) return
+          input.system.push({ type: "text", text: GUIDE })
+          try { const note = await projectFor(input.sessionID); if (note) input.system.push({ type: "text", text: note }) } catch {}
+        }
+        registrations.push(await ctx.session.hook("context", guide))
+        registrations.push(await ctx.session.hook("generate", guide))
+        registrations.push(await ctx.session.hook("compaction", guide))
 
         registrations.push(await ctx.tool.hook("execute.after", async input => {
           if (!settings.current().hints || input.status !== "completed" || input.tool !== "shell") return

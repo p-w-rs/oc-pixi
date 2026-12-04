@@ -27,7 +27,7 @@ async function host() {
   }
   const cleanup = await createPlugin().setup(ctx as unknown as Plugin.Context) as () => Promise<void>
   const run = async (name: string, input: any) => { for (const cb of hooks[name] ?? []) await cb(input); return input }
-  const system = async () => (await run("session.context", { sessionID: "s", system: [], messages: [] })).system.map((p: any) => p.text).join("\n---\n")
+  const system = async (kind = "context") => (await run(`session.${kind}`, { sessionID: "s", system: [], messages: [] })).system.map((p: any) => p.text).join("\n---\n")
   const shell = async (command: string, content: unknown = "ok") => (await run("tool.execute.after", { tool: "shell", sessionID: "s", status: "completed", input: { command }, result: { content } })).result.content
   return { project, tools, skills, system, shell, cleanup, rpc: () => rpc }
 }
@@ -63,6 +63,17 @@ test("pixi_docs searches and reads", async () => {
   const page = (await h.tools.get("pixi_docs").execute({ page: "switching_from/uv.md" })).content
   assert.match(page, /^# Pixi docs: switching_from\/uv\.md/)
   await assert.rejects(h.tools.get("pixi_docs").execute({}), /Give a query/)
+  await h.cleanup()
+})
+
+test("keep-alive and compaction requests get the same system text as the agent's requests", async () => {
+  const h = await host()
+  await writeFile(join(h.project, "pixi.toml"), '[workspace]\nname="x"\n\n[tasks]\ntest = "pytest"\n')
+  const agent = await h.system()
+  assert.match(agent, /Pixi \(oc-pixi\)[\s\S]*Pixi workspace \(pixi\.toml\)\. Tasks: test/)
+  for (const kind of ["generate", "compaction"]) assert.equal(await h.system(kind), agent, `${kind}: the same system prompt, so the provider's cache is reused`)
+  await h.rpc().update({ guide: false })
+  assert.equal(await h.system("generate"), "")
   await h.cleanup()
 })
 
