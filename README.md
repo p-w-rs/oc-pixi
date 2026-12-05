@@ -3,7 +3,7 @@
 Helps OpenCode agents use [Pixi](https://pixi.sh) for every environment: standalone scripts with their dependencies
 inside the file (Python, and R, C/C++, Rust or shell scripts), Pixi workspaces for projects in any language, and
 one-off commands, instead of `pip`, `uv`, `venv`, `conda` or system installs. Nothing is ever blocked; each part can be
-turned off in **Settings → Pixi**. macOS and Linux; the current OpenCode (2.4.3) and Pixi.
+turned off in **Settings → Pixi**. macOS and Linux; the current OpenCode (2.4.5) and Pixi.
 
 | Part | What it does |
 |---|---|
