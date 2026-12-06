@@ -1,12 +1,12 @@
 {
   "name": "oc-pixi",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "oc-pixi",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "license": "UNLICENSED",
       "os": [
         "darwin",

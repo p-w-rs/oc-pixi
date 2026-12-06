@@ -7,8 +7,10 @@ description: Use Pixi (pixi.sh) for every environment — standalone scripts wit
 
 Pixi gives every script and project its own locked, reproducible environment from conda-forge (and PyPI), without
 touching the system. One tool replaces `pip`, `venv`, `uv`, `poetry`, `conda`/`mamba`, `pyenv` and most
-Homebrew/apt installs of compilers and runtimes. Written for Pixi 0.81 (`pixi --version`); the full official
-documentation for it is bundled: `pixi_docs query=…`. When this skill and the docs disagree, the docs win.
+Homebrew/apt installs of compilers and runtimes. Check the version first (`pixi --version`): the official
+documentation of Pixi 0.81 is bundled (`pixi_docs query=…`), and the notes below that name 0.84 or 0.85 say what
+changed since. Where this skill names a newer Pixi than 0.81, it wins; otherwise, when this skill and the docs
+disagree, the docs win.
 
 ## Decide first: which of three cases?
 
