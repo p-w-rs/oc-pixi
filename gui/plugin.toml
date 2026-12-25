@@ -1,0 +1,16 @@
+#:schema ../node_modules/@opencode/plugin-gui/gui-experimental/plugin.schema.json
+id = "oc-pixi"
+name = "Pixi"
+version = "1.2.0"
+contract = "1.22"
+entry = "init.ts"
+description = "The Pixi settings: Pixi first for agents, hints when they bypass it, and the bundled Pixi docs"
+capabilities = ["server-rpc"]
+license = "UNLICENSED"
+
+[[settings_search]]
+id = "pixi"
+page = "pixi"
+title = "Pixi"
+description = "Agents use Pixi for Python and toolchains; hints; bundled docs"
+keywords = "oc-pixi pixi python pip uv conda venv environment toolchain"

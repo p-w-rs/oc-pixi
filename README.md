@@ -36,7 +36,7 @@ pixi run bundle-docs <pixi-src>    # re-bundle the docs from a prefix-dev/pixi c
 ```
 
 Layout: `plugin/index.ts` (server plugin), `plugin/hints.ts` (command detection), `plugin/docs.ts` (docs search),
-`plugin/gui.tsx` (Settings page), `skill/pixi/SKILL.md`, `docs/pixi` (bundled documentation).
+`gui/` (Desktop settings page), `skill/pixi/SKILL.md`, `docs/pixi` (bundled documentation).
 
 The bundled documentation is © 2023 prefix.dev GmbH, BSD 3-Clause License (`docs/LICENSE-pixi`); it is included
 unchanged except that snippet includes are resolved and images removed. The rest of this repository is UNLICENSED,
