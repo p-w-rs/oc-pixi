@@ -1,10 +1,11 @@
 import { after, test } from "node:test"
 import assert from "node:assert/strict"
-import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, rm, utimes, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { Plugin } from "@opencode/plugin"
 import plugin, { createPlugin, parseOptions, PLUGIN_ID, projectNote } from "./index.js"
+import { SettingsStore } from "./settings.js"
 
 const dirs: string[] = []
 after(async () => { await Promise.all(dirs.map(dir => rm(dir, { recursive: true, force: true }))) })
@@ -89,4 +90,18 @@ test("project note: Pixi workspace with tasks and features; other tools are resp
   const both = await scratch()
   await writeFile(join(both, "pyproject.toml"), "[project]\nname='z'\n\n[tool.pixi.workspace]\nchannels=['conda-forge']\n\n[tool.pixi.tasks]\nlint = 'ruff'\n")
   assert.match((await projectNote(both))!, /pyproject\.toml \[tool\.pixi\]\)\. Tasks: lint/)
+})
+
+test("a settings change is seen even when the file keeps the same modification time", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "oc-settings-"))
+  try {
+    const store = await SettingsStore.open(directory), other = await SettingsStore.open(directory)
+    const time = new Date("2026-01-01T00:00:00Z")
+    for (const hints of [false, true, false, true]) {
+      await store.update({ hints })
+      await utimes(store.path, time, time)
+      assert.equal(other.current().hints, hints)
+      assert.equal(store.current().hints, hints)
+    }
+  } finally { await rm(directory, { recursive: true, force: true }) }
 })
